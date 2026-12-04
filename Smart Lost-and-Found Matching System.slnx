@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="../SmartLostFound.Tests/SmartLostFound.Tests.csproj" Id="7a44c2ca-95d9-41f9-8e6f-785ae3be4cdf" />
   <Project Path="Smart Lost-and-Found Matching System.csproj" />
 </Solution>
