@@ -79,9 +79,9 @@ namespace SmartLostAndFound
             return Factorial(n);
         }
 
-        // Ranks qualifying items (3 or 4 matching attributes):
-        // 1st: Score descending | 2nd (tie-breaker): closest foundDate to lostDate ascending | Top R
-        public static List<MatchableItem> RankQualifyingItems(
+        // Phase 1: Ranking qualifying items with date tie-breaker
+        // 1st: Highest Score first | 2nd: Closest FoundDate to LostDate first | Top R
+        public static List<MatchableItem> RankQualifyingWithTieBreaker(
             IEnumerable<MatchableItem> qualifyingItems,
             DateTime lostDate,
             int topR)
@@ -92,8 +92,9 @@ namespace SmartLostAndFound
             }
 
             return qualifyingItems
+                .Where(item => item.FoundDate.Date >= lostDate.Date)
                 .OrderByDescending(item => item.Score)
-                .ThenBy(item => Math.Abs((item.FoundDate.Date - lostDate.Date).TotalDays))
+                .ThenBy(item => (item.FoundDate.Date - lostDate.Date).TotalDays)
                 .Take(topR)
                 .ToList();
         }
@@ -226,11 +227,11 @@ namespace SmartLostAndFound
             return FindBestOneToOnePairing(scoreTable);
         }
 
-        // Quick verification against PDF Examples A, B, and C
+        // Quick verification against PDF Worked Examples B and C
         public static string RunSampleChecks()
         {
             var lostDateB = new DateTime(2026, 12, 5);
-            var rankedB = RankQualifyingItems(
+            var rankedB = RankQualifyingWithTieBreaker(
                 new[]
                 {
                     new MatchableItem { Id = "Y", Label = "Umbrella Black Dec 9", Score = 80, FoundDate = new DateTime(2026, 12, 9) },
@@ -242,18 +243,13 @@ namespace SmartLostAndFound
 
             int[,] exampleCMatrix =
             {
-                { 100,  80,   0 }, // L1 -> F1, F2, F3
-                {  85,   0,  75 }, // L2 -> F1, F2, F3
-                {   0,  60, 100 }  // L3 -> F1, F2, F3
+                { 100,  80,   0 },
+                {  85,   0,  75 },
+                {   0,  60, 100 }
             };
             BestPairingResult bestC = FindBestOneToOnePairing(exampleCMatrix);
 
-            string summary =
-                $"Example B Top 1: {rankedB.First().Id} | " +
-                $"Example C Total Score: {bestC.TotalScore} | " +
-                $"Permutations Checked: {bestC.TotalPermutationsChecked}";
-
-            return summary;
+            return $"Example B Top 1: {rankedB.First().Id} | Example C Total Score: {bestC.TotalScore} | Permutations Checked: {bestC.TotalPermutationsChecked}";
         }
     }
 }
