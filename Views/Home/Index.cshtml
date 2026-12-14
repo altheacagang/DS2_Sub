@@ -1,8 +1,439 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model Smart_Lost_and_Found_Matching_System.Models.MatchingViewModel
+@using Smart_Lost_and_Found_Matching_System.Models
+@{
+    ViewData["Title"] = "Smart Lost-and-Found Matching System";
+    var inputCls = "w-full rounded-md bg-surface/85 border border-outline-rose px-3 py-2 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:border-primary-ring focus:ring-2 focus:ring-primary-ring/30 focus:outline-none transition-colors";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@functions {
+    void RenderFrostedAttribute(
+        string fieldName,
+        string? currentValue,
+        string? otherValue,
+        string otherFieldName,
+        IEnumerable<string> options,
+        string labelText,
+        string otherPlaceholder,
+        string inputCls)
+    {
+        var idPrefix = fieldName.Replace(".", "_").Replace("[", "_").Replace("]", "_");
+        <div class="flex flex-col gap-gutter-xs ios-dropdown" data-other-target="#@idPrefix-other">
+            <span class="font-label text-label-sm text-on-surface">@labelText</span>
+            <input type="hidden" name="@fieldName" id="@idPrefix-hidden" value="@currentValue" class="ios-dropdown-value" />
+
+            <button type="button"
+                    class="@inputCls flex items-center justify-between text-left ios-dropdown-trigger"
+                    aria-expanded="false">
+                <span class="ios-dropdown-label truncate">
+                    @(string.IsNullOrWhiteSpace(currentValue) ? "-- Select --" : currentValue)
+                </span>
+                <span class="material-symbols-outlined text-title-md text-on-surface-muted shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div class="ios-glass-menu rounded-xl p-1.5 max-h-60 overflow-y-auto hidden ios-dropdown-panel" role="listbox">
+                <button type="button"
+                        data-value=""
+                        data-label="-- Select --"
+                        class="ios-glass-option w-full text-left px-3 py-2 rounded-lg font-body text-body-sm text-on-surface-muted transition-colors">
+                    -- Select --
+                </button>
+                @foreach (var opt in options)
+                {
+                    var isSelected = string.Equals(opt, currentValue, StringComparison.OrdinalIgnoreCase);
+                    <button type="button"
+                            data-value="@opt"
+                            data-label="@opt"
+                            class="ios-glass-option w-full text-left px-3 py-2 rounded-lg font-body text-body-md text-on-surface flex items-center justify-between transition-colors @(isSelected ? "bg-secondary-container/80 font-semibold text-on-secondary-container" : "")">
+                        <span>@opt</span>
+                        @if (isSelected)
+                        {
+                            <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">check</span>
+                        }
+                    </button>
+                }
+            </div>
+
+            <input type="text"
+                   name="@otherFieldName"
+                   id="@idPrefix-other"
+                   value="@otherValue"
+                   placeholder="@otherPlaceholder"
+                   style="@(string.Equals(currentValue, "Other", StringComparison.OrdinalIgnoreCase) ? "display:block;" : "display:none;")"
+                   class="@inputCls mt-1" />
+        </div>
+    }
+}
+
+<div class="max-w-5xl mx-auto px-gutter-md sm:px-gutter-xl py-gutter-xl flex flex-col gap-section">
+
+    <!-- Header Area -->
+    <header class="flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs max-w-2xl">
+            <h1 class="font-display text-display-md-mobile md:text-display-md text-on-surface text-balance">
+                Smart Lost-and-Found Matching System
+            </h1>
+            <p class="font-body text-body-md text-on-surface-muted text-pretty">
+                Attribute-weighted scoring, qualifying combination checks, and ranked or optimal pairing for lost reports and found items.
+            </p>
+        </div>
+    </header>
+
+    <!-- Validation Banner -->
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div role="alert" class="rounded-md bg-error-container border border-error-border px-gutter-md py-3 flex items-center gap-3 text-on-error-container">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">error</span>
+            <p class="font-body text-body-md">@Model.ErrorMessage</p>
+        </div>
+    }
+
+    <form asp-action="Index" asp-controller="Home" method="post" class="flex flex-col gap-gutter-lg">
+        @Html.AntiForgeryToken()
+
+        <!-- Multiple Lost Reports Mode Toggle -->
+        <div class="ios-glass-subrow rounded-xl px-gutter-md py-3 flex items-center justify-between gap-3 self-start">
+            <label for="IsMultiReportMode" class="flex items-center gap-3 cursor-pointer">
+                <input asp-for="IsMultiReportMode" type="checkbox" class="rounded border-outline-rose text-primary focus:ring-primary-ring" />
+                <span class="flex flex-col">
+                    <span class="font-label text-label-sm text-on-surface">Multiple Lost Reports Mode</span>
+                    <span class="font-body text-body-sm text-on-surface-muted">Enables Step 6 Pairing n! when more than 1 lost report is provided</span>
+                </span>
+            </label>
+        </div>
+
+        @if (Model.IsMultiReportMode)
+        {
+            <!-- Multiple Lost Reports Card -->
+            <section class="ios-glass-card rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+                <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+                    <div class="flex items-center gap-3">
+                        <h2 class="font-headline text-headline-md text-on-surface">Lost Reports</h2>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">
+                            @Model.LostReports.Count @(Model.LostReports.Count == 1 ? "Report" : "Reports")
+                        </span>
+                    </div>
+
+                    <button type="submit" name="actionType" value="addLost" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-secondary-container hover:bg-surface-blush-deep text-on-secondary-container border border-secondary-border font-label text-label-lg transition-colors">
+                        + Add Lost Report
+                    </button>
+                </header>
+
+                <div class="flex flex-col gap-gutter-md">
+                    @for (int i = 0; i < Model.LostReports.Count; i++)
+                    {
+                        <div class="ios-glass-subrow rounded-lg p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-gutter-md items-start">
+                            <label class="flex flex-col gap-gutter-xs">
+                                <span class="font-label text-label-sm text-on-surface">Report ID</span>
+                                <input asp-for="LostReports[i].Id" class="@inputCls" />
+                            </label>
+
+                            @{
+                                RenderFrostedAttribute($"LostReports[{i}].Category", Model.LostReports[i].Category, Model.LostReports[i].OtherCategory, $"LostReports[{i}].OtherCategory", Model.AvailableCategories, "Category", "Specify category...", inputCls);
+                            }
+                            @{
+                                RenderFrostedAttribute($"LostReports[{i}].Color", Model.LostReports[i].Color, Model.LostReports[i].OtherColor, $"LostReports[{i}].OtherColor", Model.AvailableColors, "Color", "Specify color...", inputCls);
+                            }
+                            @{
+                                RenderFrostedAttribute($"LostReports[{i}].Location", Model.LostReports[i].Location, Model.LostReports[i].OtherLocation, $"LostReports[{i}].OtherLocation", Model.AvailableLocations, "Location", "Specify location...", inputCls);
+                            }
+
+                            <label class="flex flex-col gap-gutter-xs">
+                                <span class="font-label text-label-sm text-on-surface">Lost Date</span>
+                                <input asp-for="LostReports[i].Date" type="date" class="@inputCls" />
+                            </label>
+
+                            <label class="flex flex-col gap-gutter-xs">
+                                <span class="font-label text-label-sm text-on-surface">Date Window</span>
+                                <select asp-for="LostReports[i].Window" asp-items="Html.GetEnumSelectList<DateWindowOption>()" class="@inputCls"></select>
+                            </label>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+        else
+        {
+            <!-- Single Lost Report Card -->
+            <section class="ios-glass-card rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+                <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+                    <div class="flex items-center gap-3">
+                        <h2 class="font-headline text-headline-md text-on-surface">Lost Report Input</h2>
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">
+                            1 Report
+                        </span>
+                    </div>
+
+                    <label class="flex items-center gap-2">
+                        <span class="font-label text-label-sm text-on-surface whitespace-nowrap">Top R Results</span>
+                        <input asp-for="TopR" type="number" min="1" max="8" class="w-20 rounded-md bg-surface/85 border border-outline-rose px-3 py-1.5 font-body text-body-md text-on-surface tabular-nums focus:border-primary-ring focus:ring-2 focus:ring-primary-ring/30 focus:outline-none" />
+                    </label>
+                </header>
+
+                <div class="ios-glass-subrow rounded-lg p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-gutter-md items-start">
+                    <label class="flex flex-col gap-gutter-xs">
+                        <span class="font-label text-label-sm text-on-surface">Report ID</span>
+                        <input asp-for="LostReport.Id" class="@inputCls" />
+                    </label>
+
+                    @{
+                        RenderFrostedAttribute("LostReport.Category", Model.LostReport.Category, Model.LostReport.OtherCategory, "LostReport.OtherCategory", Model.AvailableCategories, "Category", "Specify other category...", inputCls);
+                    }
+                    @{
+                        RenderFrostedAttribute("LostReport.Color", Model.LostReport.Color, Model.LostReport.OtherColor, "LostReport.OtherColor", Model.AvailableColors, "Color", "Specify other color...", inputCls);
+                    }
+                    @{
+                        RenderFrostedAttribute("LostReport.Location", Model.LostReport.Location, Model.LostReport.OtherLocation, "LostReport.OtherLocation", Model.AvailableLocations, "Location", "Specify other location...", inputCls);
+                    }
+
+                    <label class="flex flex-col gap-gutter-xs">
+                        <span class="font-label text-label-sm text-on-surface">Lost Date</span>
+                        <input asp-for="LostReport.Date" type="date" class="@inputCls" />
+                    </label>
+
+                    <label class="flex flex-col gap-gutter-xs">
+                        <span class="font-label text-label-sm text-on-surface">Date Window</span>
+                        <select asp-for="LostReport.Window" asp-items="Html.GetEnumSelectList<DateWindowOption>()" class="@inputCls"></select>
+                    </label>
+                </div>
+            </section>
+        }
+
+        <!-- Found Items Card -->
+        <section class="ios-glass-card rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
+            <header class="flex flex-wrap items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-3">
+                    <h2 class="font-headline text-headline-md text-on-surface">Found Items</h2>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">
+                        @Model.FoundItems.Count @(Model.FoundItems.Count == 1 ? "Item" : "Items")
+                    </span>
+                </div>
+
+                <button type="submit" name="actionType" value="addFound" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-secondary-container hover:bg-surface-blush-deep text-on-secondary-container border border-secondary-border font-label text-label-lg transition-colors">
+                    + Add Found Item
+                </button>
+            </header>
+
+            <div class="flex flex-col gap-gutter-md">
+                @for (int i = 0; i < Model.FoundItems.Count; i++)
+                {
+                    <div class="ios-glass-subrow rounded-lg p-gutter-md grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-start">
+                        <label class="flex flex-col gap-gutter-xs">
+                            <span class="font-label text-label-sm text-on-surface">ID</span>
+                            <input asp-for="FoundItems[i].Id" class="@inputCls" />
+                        </label>
+
+                        @{
+                            RenderFrostedAttribute($"FoundItems[{i}].Category", Model.FoundItems[i].Category, Model.FoundItems[i].OtherCategory, $"FoundItems[{i}].OtherCategory", Model.AvailableCategories, "Category", "Specify other category...", inputCls);
+                        }
+                        @{
+                            RenderFrostedAttribute($"FoundItems[{i}].Color", Model.FoundItems[i].Color, Model.FoundItems[i].OtherColor, $"FoundItems[{i}].OtherColor", Model.AvailableColors, "Color", "Specify other color...", inputCls);
+                        }
+                        @{
+                            RenderFrostedAttribute($"FoundItems[{i}].Location", Model.FoundItems[i].Location, Model.FoundItems[i].OtherLocation, $"FoundItems[{i}].OtherLocation", Model.AvailableLocations, "Location", "Specify other location...", inputCls);
+                        }
+
+                        <label class="flex flex-col gap-gutter-xs">
+                            <span class="font-label text-label-sm text-on-surface">Found Date</span>
+                            <input asp-for="FoundItems[i].Date" type="date" class="@inputCls" />
+                        </label>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- Action Bar -->
+        <div class="flex flex-wrap items-center gap-gutter-md">
+            <button type="submit" name="actionType" value="execute" class="cta-shadow inline-flex items-center justify-center gap-2 px-7 py-3 rounded-md bg-primary hover:bg-primary-hover text-on-primary font-label text-label-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring focus-visible:ring-offset-2">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">calculate</span>
+                <span>Execute</span>
+            </button>
+
+            <button type="submit" name="actionType" value="clear" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-neutral-pill/80 hover:bg-neutral-pill text-on-neutral-pill border border-neutral-pill-border backdrop-blur-md font-label text-label-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ring">
+                <span>Clear</span>
+            </button>
+        </div>
+    </form>
+
+    @if (Model.HasExecuted)
+    {
+        <!-- Results Section -->
+        <section class="rounded-lg bg-surface border border-outline-rose p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+            <header class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-md text-on-surface">Results</h2>
+                <p class="font-body text-body-sm text-on-surface-muted">
+                    Weighted attribute evaluation (Category 40, Color 25, Location 20, Date 15; qualifying requires at least 3 of 4 attributes)
+                </p>
+            </header>
+
+            @if (Model.PairingResult != null && Model.IsMultiReportMode && Model.LostReports.Count > 1)
+            {
+                <div class="flex flex-col gap-gutter-sm">
+                    <h3 class="font-title text-title-md text-on-surface">
+                        Optimal Pairings (Total Score: @Model.PairingResult.MaxTotalScore)
+                    </h3>
+                    <div class="w-full overflow-x-auto rounded-md border border-outline-rose">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-surface-blush border-b border-outline-rose">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface">Lost Report</th>
+                                    <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface">Paired Found Item</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline-rose bg-surface">
+                                @foreach (var pair in Model.PairingResult.BestPairs)
+                                {
+                                    <tr class="hover:bg-surface-blush/50 transition-colors">
+                                        <td class="px-4 py-3 font-mono text-mono-md text-on-surface">@pair.Key</td>
+                                        <td class="px-4 py-3 font-mono text-mono-md text-on-surface">@pair.Value</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
+
+            <div class="flex flex-col gap-gutter-sm">
+                <h3 class="font-title text-title-md text-on-surface">Ranked Results</h3>
+                @if (Model.RankedResults.Count == 0)
+                {
+                    <p class="font-body text-body-md text-on-surface-muted">No possible matches found.</p>
+                }
+                else
+                {
+                    <div class="w-full overflow-x-auto rounded-md border border-outline-rose">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-surface-blush border-b border-outline-rose">
+                                <tr>
+                                    <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface">Rank</th>
+                                    <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface">Found ID</th>
+                                    <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface">Score</th>
+                                    <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface">Matched Attributes</th>
+                                    <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-outline-rose bg-surface">
+                                @for (int i = 0; i < Model.RankedResults.Count; i++)
+                                {
+                                    var r = Model.RankedResults[i];
+                                    <tr class="hover:bg-surface-blush/50 transition-colors">
+                                        <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">#@(i + 1)</td>
+                                        <td class="px-4 py-3 font-mono text-mono-md text-on-surface">@r.FoundItem.Id</td>
+                                        <td class="px-4 py-3">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">@r.Score</span>
+                                        </td>
+                                        <td class="px-4 py-3 font-body text-body-md text-on-surface">@r.MatchingAttributesCount / 4 (@r.PatternDescription)</td>
+                                        <td class="px-4 py-3">
+                                            @if (r.IsQualifying)
+                                            {
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Qualifies</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-rejected-container text-on-rejected-container font-label text-label-sm">Rejected</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <!-- Explanation Section -->
+        <section class="rounded-lg bg-surface border border-outline-rose p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-headline-md text-on-surface">Explanation Section</h2>
+                <p class="font-body text-body-sm text-on-surface-muted">
+                    Step-by-step derivation from variable inputs across Steps 1 to 7
+                </p>
+            </header>
+
+            <div class="rounded-md bg-formula-surface border border-outline-rose p-gutter-md overflow-x-auto">
+                <pre class="font-mono text-mono-md text-on-formula-surface whitespace-pre leading-relaxed">@Model.ExplanationText</pre>
+            </div>
+        </section>
+    }
 </div>
+
+@section Scripts {
+    <script>
+        function syncOtherField(dropdown) {
+            var hiddenInput = dropdown.querySelector('.ios-dropdown-value');
+            var otherSelector = dropdown.getAttribute('data-other-target');
+            var otherInput = otherSelector ? document.querySelector(otherSelector) : null;
+            if (!hiddenInput || !otherInput) return;
+
+            var isOther = (hiddenInput.value || '').toLowerCase() === 'other';
+            otherInput.style.display = isOther ? 'block' : 'none';
+            if (!isOther) {
+                otherInput.value = '';
+            }
+        }
+
+        function closeAllDropdowns(exceptDropdown) {
+            document.querySelectorAll('.ios-dropdown').forEach(function(dd) {
+                if (dd === exceptDropdown) return;
+                dd.classList.remove('is-open');
+                var parentCard = dd.closest('.ios-glass-card');
+                if (parentCard) parentCard.classList.remove('card-has-open-menu');
+                var panel = dd.querySelector('.ios-dropdown-panel');
+                var trigger = dd.querySelector('.ios-dropdown-trigger');
+                if (panel) panel.classList.add('hidden');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            });
+        }
+
+        document.addEventListener('click', function(e) {
+            var optionBtn = e.target.closest('.ios-glass-option');
+            if (optionBtn) {
+                var dropdown = optionBtn.closest('.ios-dropdown');
+                var parentCard = dropdown.closest('.ios-glass-card');
+                var hiddenInput = dropdown.querySelector('.ios-dropdown-value');
+                var labelEl = dropdown.querySelector('.ios-dropdown-label');
+                var panel = dropdown.querySelector('.ios-dropdown-panel');
+                var trigger = dropdown.querySelector('.ios-dropdown-trigger');
+
+                var val = optionBtn.getAttribute('data-value') || '';
+                var lbl = optionBtn.getAttribute('data-label') || '-- Select --';
+
+                hiddenInput.value = val;
+                labelEl.textContent = lbl;
+                dropdown.classList.remove('is-open');
+                if (parentCard) parentCard.classList.remove('card-has-open-menu');
+                if (panel) panel.classList.add('hidden');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+
+                syncOtherField(dropdown);
+                return;
+            }
+
+            var triggerBtn = e.target.closest('.ios-dropdown-trigger');
+            if (triggerBtn) {
+                var dropdown = triggerBtn.closest('.ios-dropdown');
+                var parentCard = dropdown.closest('.ios-glass-card');
+                var panel = dropdown.querySelector('.ios-dropdown-panel');
+                var isOpen = panel && !panel.classList.contains('hidden');
+
+                closeAllDropdowns(dropdown);
+                if (panel) {
+                    panel.classList.toggle('hidden', isOpen);
+                    dropdown.classList.toggle('is-open', !isOpen);
+                    if (parentCard) parentCard.classList.toggle('card-has-open-menu', !isOpen);
+                    triggerBtn.setAttribute('aria-expanded', String(!isOpen));
+                }
+                return;
+            }
+
+            if (!e.target.closest('.ios-dropdown')) {
+                closeAllDropdowns(null);
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.ios-dropdown').forEach(syncOtherField);
+        });
+    </script>
+}

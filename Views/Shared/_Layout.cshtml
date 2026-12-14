@@ -3,48 +3,158 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Smart_Lost_and_Found_Matching_System</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/Smart_Lost_and_Found_Matching_System.styles.css" asp-append-version="true" />
-</head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Smart_Lost_and_Found_Matching_System</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
+    <title>@ViewData["Title"] - Smart Lost-and-Found Matching System</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#D81B60',
+                        'on-primary': '#FFFFFF',
+                        'primary-hover': '#AD1457',
+                        'primary-ring': '#F06292',
+                        'secondary-container': '#FCE4EC',
+                        'on-secondary-container': '#AD1457',
+                        'secondary-border': '#F48FB1',
+                        'neutral-pill': '#FFFFFF',
+                        'on-neutral-pill': '#5C4B54',
+                        'neutral-pill-border': '#E5D4DC',
+                        'surface': '#FFFFFF',
+                        'on-surface': '#2D1F27',
+                        'surface-blush': '#FFF0F5',
+                        'surface-blush-deep': '#FFEBF2',
+                        'on-surface-muted': '#6E5A65',
+                        'outline-rose': '#F3D1E0',
+                        'error-container': '#FFF1F2',
+                        'on-error-container': '#BE123C',
+                        'error-border': '#FDA4AF',
+                        'success-container': '#DCFCE7',
+                        'on-success-container': '#166534',
+                        'rejected-container': '#F3EAEE',
+                        'on-rejected-container': '#5C4B54',
+                        'formula-surface': '#FDF8FA',
+                        'on-formula-surface': '#3B2832',
+                    },
+                    borderRadius: {
+                        'sm': '8px',
+                        'DEFAULT': '12px',
+                        'md': '12px',
+                        'lg': '16px',
+                        'xl': '20px',
+                        'full': '9999px',
+                    },
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '28px',
+                        'page-margin': '32px',
+                    },
+                    fontFamily: {
+                        'display': ['"Alata"', 'sans-serif'],
+                        'headline': ['"Alata"', 'sans-serif'],
+                        'title': ['"Instrument Sans"', 'sans-serif'],
+                        'body': ['"Instrument Sans"', 'sans-serif'],
+                        'label': ['"Instrument Sans"', 'sans-serif'],
+                        'mono': ['"JetBrains Mono"', 'monospace'],
+                    },
+                    fontSize: {
+                        'display-md': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '400' }],
+                        'display-md-mobile': ['26px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+                        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '400' }],
+                        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+                        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+                        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+                        'mono-md': ['13px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+                    },
+                },
+            },
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+    <style>
+        .material-symbols-outlined {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - Smart_Lost_and_Found_Matching_System - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-        </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+        [hidden] {
+            display: none !important;
+        }
+
+        .ios-glass-card {
+            position: relative;
+            z-index: 1;
+            overflow: visible;
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(219, 39, 119, 0.14);
+            box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.85), 0 8px 32px rgba(180, 90, 130, 0.08);
+        }
+
+            .ios-glass-card.card-has-open-menu {
+                z-index: 9990;
+            }
+
+        .ios-glass-subrow {
+            position: relative;
+            overflow: visible;
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border: 1px solid rgba(219, 39, 119, 0.14);
+            box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.85);
+        }
+
+        .ios-dropdown {
+            position: relative;
+            z-index: 20;
+        }
+
+            .ios-dropdown.is-open {
+                z-index: 9999;
+            }
+
+        .ios-glass-menu {
+            position: absolute;
+            left: 0;
+            min-width: 14rem;
+            top: calc(100% + 4px);
+            z-index: 9999;
+            background: rgba(255, 240, 245, 0.88);
+            backdrop-filter: blur(22px) saturate(180%);
+            -webkit-backdrop-filter: blur(22px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.92);
+            box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.95), 0 14px 36px rgba(180, 90, 130, 0.20);
+        }
+
+        .ios-glass-option:hover {
+            background: rgba(216, 27, 96, 0.12);
+        }
+
+        .cta-shadow {
+            box-shadow: 0 6px 18px rgba(216, 27, 96, 0.25);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-surface-blush via-surface-blush-deep/60 to-surface text-on-surface font-body antialiased">
+    @RenderBody()
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
