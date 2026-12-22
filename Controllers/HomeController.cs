@@ -109,14 +109,19 @@ namespace Smart_Lost_and_Found_Matching_System.Controllers
                 }
 
                 var evaluatedAll = EvaluateAllItems(model.LostReports.First(), model.FoundItems);
-                var pairingResult = SolvePairingsStub(model.LostReports, model.FoundItems);
+                var pairingResult = BacktrackingService.FindBestPairing(
+                    model.LostReports,
+                    model.FoundItems,
+                    (lost, found) => EvaluateAllItems(
+                        lost,
+                        new List<ItemReport> { found }).First());
 
                 model.PairingResult = pairingResult;
-                model.RankedResults = evaluatedAll
-                    .Where(m => m.IsQualifying)
-                    .OrderByDescending(m => m.Score)
-                    .ThenBy(m => Math.Abs(m.DaysDifference))
-                    .ToList();
+                
+                model.RankedResults = RankingService.RankMatches(
+                    evaluatedAll,
+                    model.LostReports.Count,
+                    out long multiPossibleRankings);
 
                 model.ExplanationText = ExplanationBuilder.BuildMultiReportExplanation(
                     model.AvailableCategories,
@@ -149,12 +154,11 @@ namespace Smart_Lost_and_Found_Matching_System.Controllers
             }
 
             var evaluated = EvaluateAllItems(model.LostReport, model.FoundItems);
-            var ranked = evaluated
-                .Where(m => m.IsQualifying)
-                .OrderByDescending(m => m.Score)
-                .ThenBy(m => Math.Abs(m.DaysDifference))
-                .Take(model.TopR)
-                .ToList();
+
+            var ranked = RankingService.RankMatches(
+                evaluated,
+                model.TopR,
+                out long possibleRankings);
 
             model.RankedResults = ranked;
             model.ExplanationText = ExplanationBuilder.BuildSingleReportExplanation(
