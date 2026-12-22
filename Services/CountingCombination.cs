@@ -1,4 +1,6 @@
 ﻿
+using System.Collections.Generic;
+
 namespace Smart_Lost_and_Found_Matching_System.Services
 {
     public class CountingCombinations
@@ -7,32 +9,39 @@ namespace Smart_Lost_and_Found_Matching_System.Services
         private const int Colors = 7;
         private const int Locations = 10;
         private const int DateWindows = 3;
-
         private const int TotalAttributes = 4;
+        private const int MatchThreshold = 3;
 
-       
-        public static int CountPossibleProfiles()
+        public int CountPossibleProfiles()
         {
             return Categories * Colors * Locations * DateWindows;
         }
 
-        public static int CountRemainingProfiles(
-            int matchedCategories,
-            int matchedColors,
-            int matchedLocations,
-            int matchedDateWindows)
+        public int CountFixedCategoryAndColorProfiles()
         {
-            return matchedCategories
-                * matchedColors
-                * matchedLocations
-                * matchedDateWindows;
+            return 1 * 1 * Locations * DateWindows;
         }
 
-        public static long Factorial(int n)
+        public double CalculateSearchSpacePercentage()
+        {
+            return (double)CountFixedCategoryAndColorProfiles()
+                / CountPossibleProfiles() * 100;
+        }
+
+        public int CountRemainingProfiles(
+            int categoryChoices,
+            int colorChoices,
+            int locationChoices,
+            int dateWindowChoices)
+        {
+            return categoryChoices * colorChoices *
+                locationChoices * dateWindowChoices;
+        }
+
+        public long Factorial(int n)
         {
             if (n < 0)
-                throw new System.ArgumentException(
-                    "Factorial is not defined for negative numbers.");
+                return 0;
 
             long result = 1;
 
@@ -44,20 +53,38 @@ namespace Smart_Lost_and_Found_Matching_System.Services
             return result;
         }
 
-        public static long Combination(int n, int r)
+        public long Combination(int n, int r)
         {
             if (n < 0 || r < 0 || r > n)
-                throw new System.ArgumentException(
-                    "Invalid combination values.");
+                return 0;
 
             return Factorial(n) /
-                   (Factorial(r) * Factorial(n - r));
+                (Factorial(r) * Factorial(n - r));
         }
 
-        public static long CountMatchingPatterns()
+        public int CountMatchingPatterns()
         {
-            return Combination(TotalAttributes, 3)
-                 + Combination(TotalAttributes, 4);
+            int total = 0;
+
+            for (int r = MatchThreshold; r <= TotalAttributes; r++)
+            {
+                total += (int)Combination(TotalAttributes, r);
+            }
+
+            return total;
+        }
+
+        public Dictionary<int, long> GetCombinationPatterns()
+        {
+            Dictionary<int, long> patterns =
+                new Dictionary<int, long>();
+
+            for (int r = 0; r <= TotalAttributes; r++)
+            {
+                patterns.Add(r, Combination(TotalAttributes, r));
+            }
+
+            return patterns;
         }
     }
 }

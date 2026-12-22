@@ -331,7 +331,7 @@
                                 {
                                     var r = Model.RankedResults[i];
                                     <tr class="hover:bg-surface-blush/50 transition-colors duration-state-change">
-                                        <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">#@(i + 1)</td>
+                                        <td class="px-4 py-3 font-body text-body-md text-on-surface tabular-nums">@(r.IsQualifying ? $"#{i + 1}" : "-")</td>
                                         <td class="px-4 py-3 font-mono text-mono-md text-on-surface">@r.FoundItem.Id</td>
                                         <td class="px-4 py-3">
                                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm tabular-nums">@r.Score</span>
