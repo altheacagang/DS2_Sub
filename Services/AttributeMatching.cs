@@ -18,16 +18,13 @@ namespace Smart_Lost_and_Found_Matching_System.Services
         {
             List<string> matched = new List<string>();
 
-            if (lost.Category == found.Category)
-                matched.Add("Category");
+            if (string.Equals(lost.Category.Trim(), found.Category.Trim(), StringComparison.OrdinalIgnoreCase))
 
-            if (lost.Color == found.Color)
-                matched.Add("Color");
+                if (string.Equals(lost.Color.Trim(), found.Color.Trim(), StringComparison.OrdinalIgnoreCase))
 
-            if (lost.Location == found.Location)
-                matched.Add("Location");
+                    if (string.Equals(lost.Location.Trim(), found.Location.Trim(), StringComparison.OrdinalIgnoreCase))
 
-            if (DateTime.TryParse(lost.Date, out DateTime lostDate) &&
+                        if (DateTime.TryParse(lost.Date, out DateTime lostDate) &&
                 DateTime.TryParse(found.Date, out DateTime foundDate))
             {
                 int days = (foundDate.Date - lostDate.Date).Days;

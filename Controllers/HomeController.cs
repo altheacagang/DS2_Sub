@@ -156,7 +156,9 @@ namespace Smart_Lost_and_Found_Matching_System.Controllers
                 .Take(model.TopR)
                 .ToList();
 
-            model.RankedResults = ranked;
+            model.RankedResults = ranked
+            .Concat(evaluated.Where(m => !m.IsQualifying))
+            .ToList();
             model.ExplanationText = ExplanationBuilder.BuildSingleReportExplanation(
                 model.AvailableCategories,
                 model.AvailableColors,
@@ -171,39 +173,49 @@ namespace Smart_Lost_and_Found_Matching_System.Controllers
             return View(model);
         }
 
+        private readonly AttributeMatching _matching = new();
+
+        private MatchEvaluation Evaluate(ItemReport lost, ItemReport found)
+        {
+            return _matching.EvaluateMatch(
+                new LostReport
+                {
+                    Category = lost.EffectiveCategory,
+                    Color = lost.EffectiveColor,
+                    Location = lost.EffectiveLocation,
+                    Date = lost.Date.ToString("yyyy-MM-dd"),
+                    WindowDays = (int)lost.Window
+                },
+                new FoundItem
+                {
+                    Category = found.EffectiveCategory,
+                    Color = found.EffectiveColor,
+                    Location = found.EffectiveLocation,
+                    Date = found.Date.ToString("yyyy-MM-dd")
+                });
+        }
+
         private List<MatchResult> EvaluateAllItems(ItemReport lost, List<ItemReport> founds)
         {
             var results = new List<MatchResult>();
             foreach (var f in founds)
             {
-                int daysDiff = (f.Date.Date - lost.Date.Date).Days;
-                bool isDateMatch = daysDiff >= 0 && daysDiff <= (int)lost.Window;
-                bool isCategoryMatch = string.Equals(lost.EffectiveCategory, f.EffectiveCategory, StringComparison.OrdinalIgnoreCase);
-                bool isColorMatch = string.Equals(lost.EffectiveColor, f.EffectiveColor, StringComparison.OrdinalIgnoreCase);
-                bool isLocationMatch = string.Equals(lost.EffectiveLocation, f.EffectiveLocation, StringComparison.OrdinalIgnoreCase);
+                var e = Evaluate(lost, f);
 
-                var matched = new List<string>();
-                var differed = new List<string>();
-
-                if (isCategoryMatch) matched.Add("Category"); else differed.Add("Category");
-                if (isColorMatch) matched.Add("Color"); else differed.Add("Color");
-                if (isLocationMatch) matched.Add("Location"); else differed.Add("Location");
-                if (isDateMatch) matched.Add("Date"); else differed.Add("Date");
-
-                string diffText = differed.Count == 0
+                string diffText = e.DifferingAttributes.Count == 0
                     ? "none differed"
-                    : $"{string.Join(", ", differed)} differed";
+                    : $"{string.Join(", ", e.DifferingAttributes)} differed";
 
                 results.Add(new MatchResult
                 {
                     FoundItem = f,
-                    IsCategoryMatch = isCategoryMatch,
-                    IsColorMatch = isColorMatch,
-                    IsLocationMatch = isLocationMatch,
-                    IsDateMatch = isDateMatch,
-                    DaysDifference = daysDiff,
-                    PatternDescription = matched.Count > 0
-                        ? $"matched on {string.Join(", ", matched)}; {diffText}"
+                    IsCategoryMatch = e.MatchedAttributes.Contains("Category"),
+                    IsColorMatch = e.MatchedAttributes.Contains("Color"),
+                    IsLocationMatch = e.MatchedAttributes.Contains("Location"),
+                    IsDateMatch = e.MatchedAttributes.Contains("Date"),
+                    DaysDifference = (f.Date.Date - lost.Date.Date).Days,
+                    PatternDescription = e.MatchCount > 0
+                        ? $"matched on {string.Join(", ", e.MatchedAttributes)}; {diffText}"
                         : $"no attributes matched; {diffText}"
                 });
             }
